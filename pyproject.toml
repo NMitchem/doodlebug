@@ -1,0 +1,22 @@
+[project]
+name = "inkback"
+version = "0.1.0"
+description = "Draw on a picture in the terminal, and your coding agent gets what you marked"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = ["pillow>=11"]
+
+[project.scripts]
+inkback = "inkback.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
