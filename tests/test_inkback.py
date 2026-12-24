@@ -3,7 +3,7 @@ import fcntl, json, os, pty, re, select, struct, subprocess, sys, termios, time
 import pytest
 from PIL import Image
 
-from inkback import cli
+from inkback import cli, picker
 from inkback.editor import Editor
 from inkback.review import INK, Mark, Picture, Review, load, paint
 from inkback.screen import clip
@@ -174,6 +174,65 @@ def test_ask_explains_itself_outside_rex(shots, monkeypatch):
     monkeypatch.delenv("REX_BLOCK", raising=False)
     with pytest.raises(SystemExit, match="needs Rex"):
         cli.ask([shots[0]])
+
+
+def pictures(tmp_path, n):
+    out = []
+    for i in range(n):
+        path = tmp_path / f"shot-{i}.png"
+        Image.new("RGB", (300, 200 + 300 * (i % 2)), (40 * i % 255, 90, 160)).save(path)
+        os.utime(path, (1000 * i, 1000 * i))
+        out.append(str(path))
+    return out
+
+
+def test_the_newest_pictures_come_first_and_unreadable_folders_are_skipped(tmp_path):
+    paths = pictures(tmp_path, 5)
+    (tmp_path / "notes.txt").write_text("x")
+    (tmp_path / ".hidden.png").write_bytes(b"")
+    assert picker.newest([str(tmp_path), str(tmp_path / "none")], 3) == paths[:1:-1]
+
+
+@pytest.mark.parametrize("size", [(1484, 1700), (700, 500), (200, 120)])
+def test_choosing_a_recent_picture(tmp_path, size):
+    paths = pictures(tmp_path, 9)
+    p = picker.Picker(paths, now=20_000)
+    p.resize(*size, 1.5)
+    assert p.draw().size == size
+    p.key("down")
+    p.key("right")
+    p.draw()
+    x, y, w, h = p.box(p.at)
+    assert -1 < y and y + h <= size[1] + 1                              # it stays on screen
+    p.press(x + w / 2, y + h / 2)
+    assert p.done == [paths[p.at]]
+
+
+def test_choosing_several_and_looking_again(tmp_path):
+    paths = pictures(tmp_path, 4)
+    p = picker.Picker(paths, look=lambda: paths[:1])
+    p.resize(1000, 800, 1.0)
+    p.text(" ")
+    p.key("right")
+    p.text(" ")
+    p.key("enter")
+    assert p.done == paths[:2]
+    p = picker.Picker([], look=lambda: paths[:1])
+    p.resize(1000, 800, 1.0)
+    p.draw()
+    p.key("enter")
+    assert p.done is None and "no recent" in p.header()[0][0]
+    p.text("r")                                                         # copied one meanwhile
+    assert p.done == paths[:1]
+
+
+def test_a_broken_picture_does_not_stop_the_others(tmp_path):
+    (tmp_path / "bad.png").write_text("not a picture")
+    p = picker.Picker([str(tmp_path / "bad.png"), *pictures(tmp_path, 1)])
+    p.resize(900, 600, 1.0)
+    p.draw()
+    p.text("q")
+    assert p.done == []
 
 
 def terminal(args, answer, then, size=(40, 100, 1000, 800)):

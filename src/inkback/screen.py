@@ -2,7 +2,7 @@
 import base64, codecs, fcntl, os, re, select, signal, struct, sys, termios, time, tty, unicodedata, zlib
 from multiprocessing import shared_memory
 
-from .editor import BACK, Editor
+from .editor import BACK
 
 TOKEN = re.compile(rb"\x1b_G([^\x1b]*)\x1b\\|\x1b\[<(\d+);(-?\d+);(-?\d+)([Mm])|\x1b\[200~(.*?)\x1b\[201~|\x1b[\[O]([0-9;?$]*)([A-Za-z~])|(\x1b)|([\x00-\x1f\x7f])|([^\x00-\x1f\x7f\x1b]+)", re.S)
 CUT_OFF = re.compile(rb"\x1b(_[^\x1b]*\x1b?|\[200~.*|\[[<0-9;?$]*|O)?$", re.S)       # an escape sequence whose end hasn't arrived yet
@@ -152,7 +152,7 @@ class Screen:
             elif m[6] is not None:
                 editor.typing and editor.text(m[6].decode("utf-8", "ignore"))
             elif m[8]:
-                name = {b"C": "right", b"D": "left"}.get(m[8])
+                name = {b"A": "up", b"B": "down", b"C": "right", b"D": "left"}.get(m[8])
                 if name and not editor.typing:
                     editor.key(name)
             elif m[9]:
@@ -161,7 +161,7 @@ class Screen:
                 m[10] in KEYS and editor.key(KEYS[m[10]])
             elif m[11]:
                 editor.text(self.decode(m[11]))
-            if editor.done:
+            if editor.done is not None:
                 break
         return dirty
 
@@ -180,8 +180,8 @@ class Screen:
             editor.release(x, y)
 
 
-def run(review):
-    """Show the review until it is sent or cancelled. Returns which."""
+def run(editor, message):
+    """Show an editor or a picker until it is done, and return how it ended. The message goes on the pane's tab."""
     fd, out = sys.stdin.fileno(), sys.stdout.fileno()
     if not os.isatty(fd) or not os.isatty(out):
         sys.exit("inkback needs a terminal")
@@ -192,7 +192,7 @@ def run(review):
     signal.signal(signal.SIGWINCH, lambda *_: None)
     for s in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(s, lambda *_: sys.exit(3))
-    editor, screen = Editor(review), None
+    screen = None
     try:
         tty.setraw(fd)
         screen = Screen(fd, out)
@@ -200,10 +200,9 @@ def run(review):
             screen = None
             termios.tcsetattr(fd, termios.TCSADRAIN, before)
             sys.exit("inkback needs a terminal that can show pictures (the kitty graphics protocol), such as Rex, Ghostty, kitty or WezTerm")
-        n = len(review.pictures)
-        screen.start(review.question or f"{n} image{'s' * (n != 1)} to look at")
+        screen.start(message)
         dirty = True
-        while not editor.done:
+        while editor.done is None:
             dirty |= screen.fit(editor)
             if dirty and not screen.waiting():
                 screen.draw(editor)
@@ -214,7 +213,7 @@ def run(review):
             if fd in ready:
                 data = os.read(fd, 65536)
                 if not data:
-                    return "cancelled"
+                    return None
                 dirty |= screen.feed(data, editor)
             elif screen.held == b"\x1b":        # nothing followed: it was the Esc key
                 screen.held = b""

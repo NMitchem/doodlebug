@@ -34,7 +34,7 @@ for your answer. To teach your agent when to do that, copy [`skills/inkback`](sk
 (`~/.claude/skills` for Claude Code).
 
 **You start it.** `inkback screenshot.png` puts the result on your clipboard. `inkback --clipboard` uses the image you just
-copied, and `inkback --sim` uses the booted iOS simulator.
+copied. If you copied none, it shows your newest screenshots to choose from. `inkback --sim` uses the booted iOS simulator.
 
 **With a key, in Rex.** Copy part of the screen with Control-Shift-Command-4, press your key in the agent's pane, mark it up,
 and the result is pasted into the agent's prompt for you to send:
