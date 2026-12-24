@@ -3,7 +3,7 @@
 Draw on a screenshot and give it to Claude Code, without leaving the terminal. With a key for
 [Rex](https://www.superlogical.com/rex).
 
-![A checkout page with a price, a button and an arrow marked in red. A small box next to the button asks what should change](assets/demo.png)
+![A checkout page with a price, a button and an arrow marked in red. A small box next to the button asks what should change](assets/demo.gif)
 
 An arrow on a picture still leaves your agent guessing. inkback sends the words too:
 
