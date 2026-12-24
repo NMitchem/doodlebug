@@ -119,11 +119,12 @@ class Edges:
     def around(self, x, y):
         """The same in this picture's pixels."""
         x, y, u = min(self.w - 1, max(0, x)), min(self.h - 1, max(0, y)), self.unit
-        box, out, first, across = (x, y, x, y), [], None, 0
+        box, out, across = (x, y, x, y), [], 0
+        beside = self.gaps(box)
+        first = min((g * (1.6 if side % 2 else 1) for side, g in enumerate(beside) if g is not None), default=0)
         for _ in range(400):
             # Up and down count for more: words on one line belong together sooner than lines do.
             near = min(((g * (1.6 if side % 2 else 1), side, g) for side, g in enumerate(self.gaps(box)) if g is not None), default=None)
-            first = first or near
             inner, grown = self.trim(box), list(box)
             high, wide = inner[3] - inner[1], inner[2] - inner[0]
             if min(high, wide) > 5 * u and high < 12 * wide and inner[0] - 2 <= x <= inner[2] + 2 and inner[1] - 2 <= y <= inner[3] + 2:
@@ -134,8 +135,10 @@ class Edges:
                     side = self.leak(box)
                     if side is not None:
                         near = 0, side, 1               # not all the way around yet
-                    # In the open, far from everything, only a button or a card around the point counts.
-                    elif out or shape or first and first[0] <= 12 * u and high * wide < 0.4 * self.w * self.h:
+                    # In the open, far from everything, only a button or a card around the point counts. The hollow of a big letter
+                    # is not the open: there is something on three sides.
+                    elif out or shape or high * wide < 0.4 * self.w * self.h and (
+                            first <= 12 * u or high < 160 * u and sum(g is not None and g < 0.8 * high for g in beside) > 2):
                         tall = out[0][3] - out[0][1] if len(out) == 1 and not shape and not self.shape(out[0]) else 0
                         if self.keep(out, inner):
                             if high < 1.6 * tall and across < 0.9 * tall:

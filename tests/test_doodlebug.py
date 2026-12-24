@@ -1,7 +1,7 @@
-import fcntl, json, math, os, pty, re, select, struct, subprocess, sys, termios, time
+import fcntl, itertools, json, math, os, pty, re, select, struct, subprocess, sys, termios, time
 
 import pytest
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 from doodlebug import __version__, cli, fonts, picker
 from doodlebug.editor import Editor, recognize
@@ -117,9 +117,8 @@ def test_nothing_is_found_where_there_is_nothing():
 
 @pytest.mark.parametrize("size, weight", [(18, 400), (28, 700), (44, 700), (72, 700)])
 def test_a_click_on_a_letter_marks_its_word(size, weight):
-    """Bold letters such as m, D and O look like filled shapes."""
-    f = fonts.font(size, weight)
-    for word in ("Summary", "Checkout", "DOOM", "bold"):
+    """Bold letters such as m, D and O look like filled shapes, and the hollow of a big C like empty space."""
+    for word, f in itertools.product(("Summary", "Checkout", "DOOM", "bold"), (fonts.font(size, weight), ImageFont.load_default(size))):
         page = Image.new("RGB", (900, 300), (255, 255, 255))
         fonts.draw(ImageDraw.Draw(page), 100, 150, word, f, (22, 22, 24))
         things, wide = Things(page), fonts.width(word, f)
