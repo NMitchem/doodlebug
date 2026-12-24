@@ -118,13 +118,23 @@ def test_nothing_is_found_where_there_is_nothing():
 @pytest.mark.parametrize("size, weight", [(18, 400), (28, 700), (44, 700), (72, 700)])
 def test_a_click_on_a_letter_marks_its_word(size, weight):
     """Bold letters such as m, D and O look like filled shapes, and the hollow of a big C like empty space."""
-    for word, f in itertools.product(("Summary", "Checkout", "DOOM", "bold"), (fonts.font(size, weight), ImageFont.load_default(size))):
+    heavy = [ImageFont.truetype(p, size) for p in (fonts.MAC + "Supplemental/Arial Black.ttf",) if weight == 700 and size > 44 and os.path.exists(p)]
+    for word, f in itertools.product(("Summary", "Checkout", "DOOM", "bold"), (fonts.font(size, weight), ImageFont.load_default(size), *heavy)):
         page = Image.new("RGB", (900, 300), (255, 255, 255))
         fonts.draw(ImageDraw.Draw(page), 100, 150, word, f, (22, 22, 24))
         things, wide = Things(page), fonts.width(word, f)
-        for x in range(104, 98 + int(wide), 3):
-            x0, _, x1, _ = things.at(x, 150 - size // 4)[0]
-            assert x1 - x0 > 0.85 * wide, (word, x)
+        for x in range(104, 94 + int(wide), 3):
+            found = things.at(x, 150 - size // 4)
+            assert found and found[0][2] - found[0][0] > 0.85 * wide, (word, x, f.getname(), found)
+
+
+def test_a_field_in_a_dark_button_is_not_the_hollow_of_a_letter():
+    page = Image.new("RGB", (600, 200), (255, 255, 255))
+    draw = ImageDraw.Draw(page)
+    draw.rounded_rectangle((60, 60, 320, 116), 10, fill=(30, 30, 34))
+    draw.rounded_rectangle((72, 70, 200, 106), 6, fill=(255, 255, 255))
+    draw.rounded_rectangle((330, 60, 520, 116), 10, fill=(30, 30, 34))
+    assert near(Things(page).at(130, 88)[0], (72, 70, 200, 106), 3)
 
 
 def test_a_small_square_beside_others_is_still_a_thing():
