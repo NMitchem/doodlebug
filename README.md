@@ -1,12 +1,16 @@
 # inkback
 
-Draw on a picture in the terminal, and your coding agent gets what you marked. A tool for
+Draw on a screenshot and give it to Claude Code, without leaving the terminal. With a key for
 [Rex](https://www.superlogical.com/rex).
 
 ![A checkout page with a price, a button and an arrow marked in red. A small box next to the button asks what should change](assets/demo.png)
 
-Click the thing you mean and type what should change. Your agent gets your notes, where each one is, and a close-up of what
-you clicked. Drag for a box, an arrow or a drawing. *Hide it* covers private parts before you send a picture.
+An arrow on a picture still leaves your agent guessing. inkback sends the words too:
+
+- **Click the thing you mean** and type what should change. Buttons and cards outline themselves.
+- **Your agent gets the exact spot** of every mark, your note, and a close-up.
+- **Your agent can ask you** to choose between pictures.
+- **Hide it** covers private parts before you send.
 
 ## Install
 
@@ -14,6 +18,8 @@ you clicked. Drag for a box, an arrow or a drawing. *Hide it* covers private par
 brew install uv
 uv tool install git+https://github.com/NMitchem/inkback
 ```
+
+Or tell Claude Code: *Install github.com/NMitchem/inkback and add its key to Rex.*
 
 ## In Rex
 

@@ -1,7 +1,7 @@
 [project]
 name = "inkback"
 version = "0.1.0"
-description = "Draw on a picture in the terminal, and your coding agent gets what you marked"
+description = "Draw on a screenshot and give it to Claude Code, without leaving the terminal: arrows, boxes and notes, with the exact spot and a close-up of every mark. A Rex plugin."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
