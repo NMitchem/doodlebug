@@ -1,31 +1,31 @@
-# inkback: the details
+# doodlebug: the details
 
 Draw on a picture in the terminal, and your coding agent gets what you marked.
 
 ![A checkout page with a price, a button and an arrow marked in red. A small box next to the button asks what should change](../assets/demo.png)
 
 Agents make screenshots, charts and mockups, but the terminal makes you describe what's wrong with them in words. With
-inkback you click the thing you mean and type. The agent gets your notes, where each one is, and a close-up of what you
+doodlebug you click the thing you mean and type. The agent gets your notes, where each one is, and a close-up of what you
 clicked:
 
 ```
 Question: Is this checkout page ready?
 
 Image 1: /tmp/checkout.png (1500×960)
-  Marked copy: ~/.cache/inkback/2026-12-24-083710-83151/1-checkout-marked.png
+  Marked copy: ~/.cache/doodlebug/2026-12-24-083710-83151/1-checkout-marked.png
   1. box from 771,601 to 849,628: Say Free
-     Close-up: ~/.cache/inkback/2026-12-24-083710-83151/1-checkout-mark-1.png
+     Close-up: ~/.cache/doodlebug/2026-12-24-083710-83151/1-checkout-mark-1.png
   2. arrow from 500,880 to 500,818: Link to the contact form
-     Close-up: ~/.cache/inkback/2026-12-24-083710-83151/1-checkout-mark-2.png
+     Close-up: ~/.cache/doodlebug/2026-12-24-083710-83151/1-checkout-mark-2.png
   3. box from 999,539 to 1402,606: Smaller
-     Close-up: ~/.cache/inkback/2026-12-24-083710-83151/1-checkout-mark-3.png
+     Close-up: ~/.cache/doodlebug/2026-12-24-083710-83151/1-checkout-mark-3.png
 ```
 
 ## Install
 
 ```sh
 brew install uv
-uv tool install git+https://github.com/NMitchem/inkback
+uv tool install git+https://github.com/NMitchem/doodlebug
 ```
 
 It needs a terminal that can show pictures. I use it in [Rex](https://www.superlogical.com/rex). Ghostty, kitty and WezTerm
@@ -33,23 +33,23 @@ have the same graphics protocol, but I haven't tested them. `ask` and the key bi
 
 ## Use
 
-**Your agent asks.** It runs `inkback ask -q "Which layout do you prefer?" a.png b.png`, a pane opens beside it, and it waits
-for your answer. To teach your agent when to do that, copy [`skills/inkback`](../skills/inkback) into its skills folder
+**Your agent asks.** It runs `doodlebug ask -q "Which layout do you prefer?" a.png b.png`, a pane opens beside it, and it waits
+for your answer. To teach your agent when to do that, copy [`skills/doodlebug`](../skills/doodlebug) into its skills folder
 (`~/.claude/skills` for Claude Code).
 
-**You start it.** `inkback screenshot.png` puts the result on your clipboard. `inkback --clipboard` uses the image you just
-copied. If you copied none, it shows your newest screenshots to choose from. `inkback --sim` uses the booted iOS simulator.
+**You start it.** `doodlebug screenshot.png` puts the result on your clipboard. `doodlebug --clipboard` uses the image you just
+copied. If you copied none, it shows your newest screenshots to choose from. `doodlebug --sim` uses the booted iOS simulator.
 
 **With a key, in Rex.** Copy part of the screen with Control-Shift-Command-4, press your key in the agent's pane, mark it up,
 and the result is pasted into the agent's prompt for you to send:
 
 ```sh
-git clone https://github.com/NMitchem/inkback ~/.config/rex/plugins/inkback
+git clone https://github.com/NMitchem/doodlebug ~/.config/rex/plugins/doodlebug
 ```
 
 ```lua
 -- ~/.config/rex/init.lua, then run: rex config reload
-require("plugins.inkback").setup{ clipboard_key = "cmd+shift+m" }
+require("plugins.doodlebug").setup{ clipboard_key = "cmd+shift+m" }
 ```
 
 ### Marking
@@ -76,6 +76,6 @@ nothing in photos, where you can still pin and draw.
 ## Something bigger
 
 [Scrawl](https://scrawl.kitlangton.com) records your screen while you talk and draw on it. If the problem moves, or is easier
-to say out loud, use that. inkback is for still pictures, from agents that ask, without leaving the terminal.
+to say out loud, use that. doodlebug is for still pictures, from agents that ask, without leaving the terminal.
 
 MIT license.

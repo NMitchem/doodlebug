@@ -1,7 +1,7 @@
 [project]
-name = "inkback"
+name = "doodlebug"
 version = "0.1.0"
-description = "Draw on a screenshot and give it to Claude Code, without leaving the terminal: arrows, boxes and notes, with the exact spot and a close-up of every mark. A Rex plugin."
+description = "Doodle on the bug, and Claude sees what you mean. Draw on a screenshot and give it to Claude Code without leaving the terminal: arrows, boxes and notes, with the exact spot of every mark. For the terminal and Rex."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -9,7 +9,7 @@ requires-python = ">=3.11"
 dependencies = ["pillow>=11"]
 
 [project.scripts]
-inkback = "inkback.cli:main"
+doodlebug = "doodlebug.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]

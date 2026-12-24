@@ -2,16 +2,16 @@
 # requires-python = ">=3.11"
 # dependencies = ["pillow>=11"]
 # ///
-"""Draw assets/demo.png: an invented app screen, marked up with inkback's own code.  uv run tools/make_picture.py"""
+"""Draw assets/demo.png: an invented app screen, marked up with doodlebug's own code.  uv run tools/make_picture.py"""
 import os, sys
 
 from PIL import Image, ImageDraw
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "src"))
-from inkback import fonts
-from inkback.editor import BACK, Editor
-from inkback.review import Picture, Review
+from doodlebug import fonts
+from doodlebug.editor import BACK, Editor
+from doodlebug.review import Picture, Review
 
 W, H, U, ROW = 1400, 1010, 1.4, 30
 INKS = (22, 22, 24), (110, 110, 116)

@@ -16,7 +16,7 @@ def status(state, message=""):
     if state == "clear":
         return b"\x1b]7501;state=clear\x1b\\"
     text = base64.b64encode("".join(c for c in message if c.isprintable()).encode()[:200]).decode()
-    return f"\x1b]7501;state={state}:kind=question:app=inkback:msg={text}\x1b\\".encode()
+    return f"\x1b]7501;state={state}:kind=question:app=doodlebug:msg={text}\x1b\\".encode()
 
 
 def width(c):
@@ -198,7 +198,7 @@ def run(editor, message):
     """Show an editor or a picker until it is done, and return how it ended. The message goes on the pane's tab."""
     fd, out = sys.stdin.fileno(), sys.stdout.fileno()
     if not os.isatty(fd) or not os.isatty(out):
-        sys.exit("inkback needs a terminal")
+        sys.exit("doodlebug needs a terminal")
     before = termios.tcgetattr(fd)
     rd, wr = os.pipe()
     os.set_blocking(wr, False)
@@ -213,7 +213,7 @@ def run(editor, message):
         if not screen.pictures:
             screen = None
             termios.tcsetattr(fd, termios.TCSADRAIN, before)
-            sys.exit("inkback needs a terminal that can show pictures (the kitty graphics protocol), such as Rex, Ghostty, kitty or WezTerm")
+            sys.exit("doodlebug needs a terminal that can show pictures (the kitty graphics protocol), such as Rex, Ghostty, kitty or WezTerm")
         screen.start(message)
         dirty = True
         while editor.done is None:

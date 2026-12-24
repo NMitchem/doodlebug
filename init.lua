@@ -1,12 +1,12 @@
 -- Rex plugin: mark up an image and have the result pasted into the pane you were in.
 --
---   require("plugins.inkback").setup{ clipboard_key = "cmd+shift+m" }
+--   require("plugins.doodlebug").setup{ clipboard_key = "cmd+shift+m" }
 --
 -- Options:
 --   clipboard_key  a key for "Mark Up Copied Image" (default: none)
 --   simulator_key  a key for "Mark Up Simulator" (default: none)
 --   ratio          the share of the pane it takes, from 0 to 1 (default: 0.6)
---   command        how to run inkback, if it isn't on your shell's PATH (default: "inkback")
+--   command        how to run doodlebug, if it isn't on your shell's PATH (default: "doodlebug")
 local M = {}
 
 function M.setup(opts)
@@ -30,7 +30,7 @@ function M.setup(opts)
           layout    = rex.layout.block{
             flavor  = "com.superlogical.terminal.shell",
             label   = "Mark up",
-            options = { command = { opts.command or "inkback", flag, "--to", ctx.block_id } },
+            options = { command = { opts.command or "doodlebug", flag, "--to", ctx.block_id } },
           },
         }
         if not result then error(err, 0) end
@@ -39,8 +39,8 @@ function M.setup(opts)
     if key then rex.bind(key, name) end
   end
 
-  add("inkback_clipboard", "Mark Up Copied Image", "Draw on the image you copied and send it to this pane", "--clipboard", opts.clipboard_key)
-  add("inkback_simulator", "Mark Up Simulator", "Draw on what the iOS simulator is showing and send it to this pane", "--sim", opts.simulator_key)
+  add("doodlebug_clipboard", "Mark Up Copied Image", "Draw on the image you copied and send it to this pane", "--clipboard", opts.clipboard_key)
+  add("doodlebug_simulator", "Mark Up Simulator", "Draw on what the iOS simulator is showing and send it to this pane", "--sim", opts.simulator_key)
 end
 
 return M

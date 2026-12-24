@@ -1,12 +1,12 @@
-"""inkback: draw on a picture in the terminal, and the coding agent gets what you marked.
+"""doodlebug: draw on a picture in the terminal, and the coding agent gets what you marked.
 
-  inkback IMAGE...            mark up images here; the result goes to your clipboard
-  inkback ask IMAGE...        for agents: open the images beside this pane, wait, print the result
-  inkback --clipboard         mark up the image you just copied, or choose a recent screenshot
-  inkback --sim               mark up what the booted iOS simulator is showing
+  doodlebug IMAGE...            mark up images here; the result goes to your clipboard
+  doodlebug ask IMAGE...        for agents: open the images beside this pane, wait, print the result
+  doodlebug --clipboard         mark up the image you just copied, or choose a recent screenshot
+  doodlebug --sim               mark up what the booted iOS simulator is showing
 
 Click the thing you mean, or draw around it, and type what should change. With several images, pick
-the one you like. What you send is kept in ~/.cache/inkback.
+the one you like. What you send is kept in ~/.cache/doodlebug.
 """
 import argparse, json, os, subprocess, sys, time
 
@@ -20,7 +20,7 @@ CANCELLED = 3
 
 
 def new_folder():
-    base = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "inkback")
+    base = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "doodlebug")
     out = os.path.join(base, f"{time.strftime('%Y-%m-%d-%H%M%S')}-{os.getpid()}")
     os.makedirs(out)
     return out
@@ -76,7 +76,7 @@ def from_simulator(out):
 
 
 def ask(argv):
-    ap = argparse.ArgumentParser(prog="inkback ask", description="Open images beside this pane for the user to mark up, wait, and print what they marked. "
+    ap = argparse.ArgumentParser(prog="doodlebug ask", description="Open images beside this pane for the user to mark up, wait, and print what they marked. "
                                  f"Exits with {CANCELLED} if they close it without sending.")
     ap.add_argument("images", nargs="+")
     ap.add_argument("-q", "--question", default="", help="what you want to know, shown above the images")
@@ -84,12 +84,12 @@ def ask(argv):
     a = ap.parse_args(argv)
     block = os.environ.get("REX_BLOCK")
     if not block:
-        sys.exit("inkback ask opens a pane beside yours, which needs Rex. Elsewhere, ask the user to run: inkback IMAGE")
+        sys.exit("doodlebug ask opens a pane beside yours, which needs Rex. Elsewhere, ask the user to run: doodlebug IMAGE")
     for p in a.images:
         load(p)                         # complain here, where the agent can see it
     out = new_folder()
     r = subprocess.run(["rex", "split", "-b", block, "--split=right", f"--ratio={a.ratio}", "--focus=false", "--label=Mark up", "--wait", "--shell=none", "--",
-                        sys.executable, "-m", "inkback", "--out", out, "--quiet", f"--question={a.question}", "--", *map(os.path.abspath, a.images)],
+                        sys.executable, "-m", "doodlebug", "--out", out, "--quiet", f"--question={a.question}", "--", *map(os.path.abspath, a.images)],
                        capture_output=True, text=True)
     try:
         with open(os.path.join(out, "review.txt")) as f:
@@ -110,7 +110,7 @@ def paste(block, text):
 
 
 def mark(argv):
-    ap = argparse.ArgumentParser(prog="inkback", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="doodlebug", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("images", nargs="*")
     ap.add_argument("--clipboard", action="store_true", help="use the image on the clipboard")
     ap.add_argument("--sim", action="store_true", help="use the booted iOS simulator's screen")

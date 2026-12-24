@@ -1,4 +1,4 @@
-{"size": [120, 42], "run": ["inkback", "--out", "result", "--quiet", "checkout.png"], "files": ["checkout.png"], "quit": "\u001b",
+{"size": [120, 42], "run": ["doodlebug", "--out", "result", "--quiet", "checkout.png"], "files": ["checkout.png"], "quit": "\u001b",
   "steps": [
     ["wait", 0.9],
     ["move", 64.8, 27.3, 1.1],

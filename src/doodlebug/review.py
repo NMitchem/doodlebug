@@ -203,7 +203,7 @@ class Review:
             hidden, marks = [m for n, m in marks if n is None], [(n, m) for n, m in marks if n]
             stem = f"{i + 1}-{os.path.splitext(p.name)[0]}"
             if hidden:
-                # From here on only the covered picture exists. The original isn't named, and a copy inkback made itself is replaced.
+                # From here on only the covered picture exists. The original isn't named, and a copy doodlebug made itself is replaced.
                 image = image.copy()
                 paint(image, [(None, m) for m in hidden])
                 own = os.path.dirname(os.path.realpath(path)) == os.path.realpath(out)

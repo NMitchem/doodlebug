@@ -3,11 +3,11 @@ import fcntl, json, math, os, pty, re, select, struct, subprocess, sys, termios,
 import pytest
 from PIL import Image, ImageDraw
 
-from inkback import cli, fonts, picker
-from inkback.editor import Editor, recognize
-from inkback.review import COVER, INK, Mark, Review, load, paint
-from inkback.screen import clip
-from inkback.things import Things
+from doodlebug import cli, fonts, picker
+from doodlebug.editor import Editor, recognize
+from doodlebug.review import COVER, INK, Mark, Review, load, paint
+from doodlebug.screen import clip
+from doodlebug.things import Things
 
 
 @pytest.fixture
@@ -588,10 +588,10 @@ def test_a_broken_picture_does_not_stop_the_others(tmp_path):
 
 
 def terminal(args, answer, then, size=(40, 100, 1000, 800)):
-    """Run inkback in a pretend terminal that answers its questions, send it input, and return (exit code, output)."""
+    """Run doodlebug in a pretend terminal that answers its questions, send it input, and return (exit code, output)."""
     pid, fd = pty.fork()
     if pid == 0:
-        os.execv(sys.executable, [sys.executable, "-m", "inkback", *args])
+        os.execv(sys.executable, [sys.executable, "-m", "doodlebug", *args])
     fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", *size))
     out, end, todo, asked = b"", time.time() + 15, list(then), False
     while time.time() < end:
@@ -656,6 +656,6 @@ def test_a_terminal_without_pictures_is_told_so(shots):
 
 def test_mistakes_are_explained(tmp_path):
     (tmp_path / "x.txt").write_text("hi")
-    run = lambda *a: subprocess.run([sys.executable, "-m", "inkback", *a], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    run = lambda *a: subprocess.run([sys.executable, "-m", "doodlebug", *a], capture_output=True, text=True, stdin=subprocess.DEVNULL)
     assert "No such file" in run("nope.png").stderr
     assert "cannot identify" in run(str(tmp_path / "x.txt")).stderr
