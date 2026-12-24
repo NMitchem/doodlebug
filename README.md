@@ -18,7 +18,7 @@ An arrow on a picture still leaves your agent guessing. doodlebug sends the word
 brew install nmitchem/tap/doodlebug
 ```
 
-Or with [uv](https://docs.astral.sh/uv): `uv tool install git+https://github.com/NMitchem/doodlebug`
+Or with [uv](https://docs.astral.sh/uv), much quicker on an Intel Mac: `uv tool install git+https://github.com/NMitchem/doodlebug`
 
 Or tell Claude Code: *Install github.com/NMitchem/doodlebug and add its key to Rex.*
 
