@@ -3,7 +3,7 @@ import fcntl, json, math, os, pty, re, select, struct, subprocess, sys, termios,
 import pytest
 from PIL import Image, ImageDraw
 
-from doodlebug import cli, fonts, picker
+from doodlebug import __version__, cli, fonts, picker
 from doodlebug.editor import Editor, recognize
 from doodlebug.review import COVER, INK, Mark, Review, load, paint
 from doodlebug.screen import clip
@@ -665,3 +665,8 @@ def test_mistakes_are_explained(tmp_path):
     run = lambda *a: subprocess.run([sys.executable, "-m", "doodlebug", *a], capture_output=True, text=True, stdin=subprocess.DEVNULL)
     assert "No such file" in run("nope.png").stderr
     assert "cannot identify" in run(str(tmp_path / "x.txt")).stderr
+
+
+def test_version():
+    out = subprocess.run([sys.executable, "-m", "doodlebug", "--version"], capture_output=True, text=True).stdout
+    assert out == f"doodlebug {__version__}\n"

@@ -1,6 +1,6 @@
 [project]
 name = "doodlebug"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Doodle on the bug, and Claude sees what you mean. Draw on a screenshot and give it to Claude Code without leaving the terminal: arrows, boxes and notes, with the exact spot of every mark. For the terminal and Rex."
 readme = "README.md"
 license = "MIT"

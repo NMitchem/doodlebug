@@ -12,6 +12,7 @@ import argparse, json, os, subprocess, sys, time
 
 from PIL import UnidentifiedImageError
 
+from . import __version__
 from .editor import Editor
 from .picker import KINDS, Picker, folders, newest
 from .review import Review, load
@@ -111,6 +112,7 @@ def paste(block, text):
 
 def mark(argv):
     ap = argparse.ArgumentParser(prog="doodlebug", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     ap.add_argument("images", nargs="*")
     ap.add_argument("--clipboard", action="store_true", help="use the image on the clipboard")
     ap.add_argument("--sim", action="store_true", help="use the booted iOS simulator's screen")
