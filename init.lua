@@ -24,6 +24,7 @@ function M.setup(opts)
         local result, err = rex.session.new_split{
           anchor_id = ctx.block_id,
           direction = "horizontal",
+          side      = "after",
           ratio     = 1 - (opts.ratio or 0.6),
           focus     = true,
           layout    = rex.layout.block{
