@@ -109,6 +109,29 @@ def test_nothing_is_found_where_there_is_nothing():
     assert Things(Image.effect_noise((300, 300), 90).convert("RGB")).at(150, 150) == []
 
 
+@pytest.mark.parametrize("size, weight", [(18, 400), (28, 700), (44, 700), (72, 700)])
+def test_a_click_on_a_letter_marks_its_word(size, weight):
+    """Bold letters such as m, D and O look like filled shapes."""
+    f = fonts.font(size, weight)
+    for word in ("Summary", "Checkout", "DOOM", "bold"):
+        page = Image.new("RGB", (900, 300), (255, 255, 255))
+        fonts.draw(ImageDraw.Draw(page), 100, 150, word, f, (22, 22, 24))
+        things, wide = Things(page), fonts.width(word, f)
+        for x in range(104, 98 + int(wide), 3):
+            x0, _, x1, _ = things.at(x, 150 - size // 4)[0]
+            assert x1 - x0 > 0.85 * wide, (word, x)
+
+
+def test_a_small_square_beside_others_is_still_a_thing():
+    page = Image.new("RGB", (600, 200), (255, 255, 255))
+    for i in range(4):
+        ImageDraw.Draw(page).rectangle((40 + i * 34, 60, 40 + i * 34 + 23, 83), fill=[(200, 60, 60), (60, 160, 80), (60, 90, 200), (230, 170, 40)][i])
+    things = Things(page)
+    for i in range(4):
+        x0, y0, x1, y1 = things.at(52 + i * 34, 72)[0]
+        assert abs(x0 - (40 + i * 34)) <= 2 and abs(x1 - (63 + i * 34)) <= 2
+
+
 @pytest.mark.parametrize("size", [(1, 1), (1, 400), (400, 1), (3, 3), (7000, 40)])
 def test_any_size_of_picture_can_be_searched(size):
     things = Things(Image.effect_noise(size, 60).convert("RGB"))

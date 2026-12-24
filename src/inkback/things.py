@@ -127,7 +127,9 @@ class Edges:
             inner, grown = self.trim(box), list(box)
             high, wide = inner[3] - inner[1], inner[2] - inner[0]
             if min(high, wide) > 5 * u and high < 12 * wide and inner[0] - 2 <= x <= inner[2] + 2 and inner[1] - 2 <= y <= inner[3] + 2:
-                shape = self.shape(inner)
+                # A big bold letter can pass for a filled shape. But the next letter is right beside it, and nothing is inside it.
+                letter = not out and near is not None and near[2] < 0.3 * high and high < 90 * u
+                shape = not letter and self.shape(inner)
                 if shape or near is None or near[0] >= max(4 * u, 0.6 * min(high, wide, 60 * u)):
                     side = self.leak(box)
                     if side is not None:
