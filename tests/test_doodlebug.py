@@ -1,7 +1,7 @@
 import fcntl, itertools, json, math, os, pty, re, select, struct, subprocess, sys, termios, time
 
 import pytest
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from doodlebug import __version__, cli, fonts, picker
 from doodlebug.editor import Editor, recognize
@@ -118,14 +118,15 @@ def test_nothing_is_found_where_there_is_nothing():
 @pytest.mark.parametrize("size, weight", [(18, 400), (28, 700), (44, 700), (72, 700)])
 def test_a_click_on_a_letter_marks_its_word(size, weight):
     """Bold letters such as m, D and O look like filled shapes, and the hollow of a big C like empty space."""
-    heavy = [ImageFont.truetype(p, size) for p in (fonts.MAC + "Supplemental/Arial Black.ttf",) if weight == 700 and size > 44 and os.path.exists(p)]
+    heavy = [ImageFont.truetype(p, size) for p in (fonts.MAC + "Supplemental/Arial Black.ttf", fonts.MAC + "Supplemental/Verdana Bold.ttf") if weight == 700 and size > 44 and os.path.exists(p)]
     for word, f in itertools.product(("Summary", "Checkout", "DOOM", "bold"), (fonts.font(size, weight), ImageFont.load_default(size), *heavy)):
         page = Image.new("RGB", (900, 300), (255, 255, 255))
         fonts.draw(ImageDraw.Draw(page), 100, 150, word, f, (22, 22, 24))
-        things, wide = Things(page), fonts.width(word, f)
-        for x in range(104, 94 + int(wide), 3):
+        things = Things(page)
+        left, _, right, _ = ImageChops.invert(page).getbbox()
+        for x in range(left + 3, right - 3, 3):
             found = things.at(x, 150 - size // 4)
-            assert found and found[0][2] - found[0][0] > 0.85 * wide, (word, x, f.getname(), found)
+            assert found and found[0][2] - found[0][0] > 0.85 * (right - left), (word, x, f.getname(), found)
 
 
 def test_a_field_in_a_dark_button_is_not_the_hollow_of_a_letter():
