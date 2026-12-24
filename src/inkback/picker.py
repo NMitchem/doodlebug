@@ -3,12 +3,11 @@ import os, subprocess, sys, time
 
 from PIL import Image, ImageDraw, ImageOps, UnidentifiedImageError
 
-from .editor import BACK
-from .review import font
+from . import fonts
+from .editor import BACK, BLUE, DIM, SOFT, TEXT, draw_button
 
 KINDS = (".png", ".jpg", ".jpeg", ".webp")
 MOST = 24
-INK, SOFT, DIM, PICKED = (238, 238, 238), (178, 178, 178), (124, 124, 124), (51, 140, 237)
 
 
 def folders():
@@ -45,16 +44,16 @@ def ago(seconds):
 
 class Picker:
     """A grid of pictures. It has the editor's methods, so the same screen can show it."""
-    typing = None
+    typing, message, grain = None, "", 1.0
 
     def __init__(self, paths, look=lambda: [], now=None):
         self.paths, self.look, self.now = list(paths), look, now or time.time()
-        self.at, self.picked, self.top, self.done = 0, [], 0, None
-        self.area, self.unit, self.small = (1, 1), 1.0, {}
+        self.at, self.picked, self.top, self.over, self.done = 0, [], 0, None, None
+        self.area, self.unit, self.small, self.spots, self.bar = (1, 1), 1.0, {}, [], 0
 
     def resize(self, w, h, unit=None):
         self.area, self.unit = (max(1, w), max(1, h)), unit or self.unit
-        self.small = {}
+        self.small, self.bar = {}, round(min(h * 0.3, 48 * self.unit))
         self.follow()
 
     # ---- where things are
@@ -62,37 +61,51 @@ class Picker:
     @property
     def grid(self):
         """(columns, rows on screen, width and height of a place)."""
-        w, h = self.area
-        cols = max(1, min(4, int(w // (230 * self.unit))))
-        if len(self.paths) <= 2:
-            cols = max(1, len(self.paths))
+        w, h = self.area[0], self.area[1] - self.bar
+        most = max(1, min(4, int(w // (230 * self.unit))))
+        # As large as they can be with all of them on screen, and otherwise as many as can still be told apart.
+        cols = next((c for c in range(1, most) if -(-len(self.paths) // c) * min(w / c * 0.78, h) <= h), most)
         wide = w / cols
         tall = min(wide * 0.78, h)
         return cols, max(1, int(h // tall)), wide, tall
 
     def box(self, i):
         cols, _, wide, tall = self.grid
-        return i % cols * wide, (i // cols - self.top) * tall, wide, tall
+        return i % cols * wide, self.bar + (i // cols - self.top) * tall, wide, tall
 
     def follow(self):
         cols, rows, *_ = self.grid
         row = self.at // cols
         self.top = min(max(self.top, row - rows + 1), row)
 
-    # ---- acting
-
-    def press(self, x, y, button=0):
+    def under(self, x, y):
+        got = next(((what, value) for x0, y0, x1, y1, what, value in reversed(self.spots) if x0 <= x < x1 and y0 <= y < y1), None)
+        if got or y < self.bar:
+            return got
         for i in range(len(self.paths)):
             a, b, w, h = self.box(i)
             if a <= x < a + w and b <= y < b + h:
-                self.at = i
-                self.toggle() if button or self.picked else self.key("enter")
-                return
+                return "open", i
+
+    # ---- acting
+
+    def press(self, x, y, button=0):
+        what, i = self.under(x, y) or (None, None)
+        if what == "do":
+            {"open": lambda: self.key("enter"), "again": self.again, "close": lambda: self.key("escape")}[i]()
+        elif what:
+            self.at = i
+            self.toggle() if what == "pick" or button or self.picked else self.key("enter")
 
     def move(self, x, y):
-        pass
+        over = self.under(x, y)
+        changed, self.over = over != self.over, over
+        if over and over[0] != "do":
+            self.at = over[1]
+        return changed
 
-    release = move
+    def release(self, x, y):
+        pass
 
     def wheel(self, x, y, up):
         cols, rows, *_ = self.grid
@@ -103,6 +116,13 @@ class Picker:
         if self.paths:
             p = self.paths[self.at]
             self.picked.remove(p) if p in self.picked else self.picked.append(p)
+
+    def again(self):
+        got = self.look()
+        if len(got) == 1:                                       # something was copied meanwhile
+            self.done = got
+        else:
+            self.paths, self.at, self.top, self.picked = got or self.paths, 0, 0, []
 
     def key(self, k):
         cols = self.grid[0]
@@ -115,24 +135,17 @@ class Picker:
         elif k in ("left", "right", "up", "down", "tab"):
             to = self.at + {"left": -1, "right": 1, "tab": 1, "up": -cols, "down": cols}[k]
             if 0 <= to < len(self.paths):
-                self.at = to
+                self.at, self.over = to, None
                 self.follow()
 
     def text(self, t):
         for c in t:
             if c == "q":
                 self.done = []
-            elif c in " x":
+            elif c == " ":
                 self.toggle()
             elif c == "r":
-                got = self.look()
-                if len(got) == 1:                               # something was copied meanwhile
-                    self.done = got
-                    return
-                self.paths = got or self.paths
-                self.at = self.top = 0
-            elif c in "hjkl":
-                self.key(dict(h="left", j="down", k="up", l="right")[c])
+                self.again()
 
     # ---- what is on screen
 
@@ -141,48 +154,55 @@ class Picker:
             try:
                 with Image.open(path) as im:
                     im.draft("RGB", (w, h))
-                    size = im.size
                     im = ImageOps.exif_transpose(im).convert("RGBA")
                     im.thumbnail((w, h), Image.LANCZOS, reducing_gap=2.0)
                     flat = Image.new("RGB", im.size, (255, 255, 255))
                     flat.paste(im, (0, 0), im)
-                    self.small[path] = flat, size
+                    self.small[path] = flat
             except (OSError, UnidentifiedImageError, ValueError):
-                self.small[path] = None, None                   # not one this can read
+                self.small[path] = None                         # not one this can read
         return self.small[path]
 
     def draw(self):
         im = Image.new("RGB", self.area, BACK)
         g, u = ImageDraw.Draw(im), self.unit
+        self.spots = []
         cols, rows, wide, tall = self.grid
-        name, note = font(round(13 * u)), font(round(12 * u))
+        name, note = fonts.font(13 * u, 500), fonts.font(12 * u)
         for i in range(self.top * cols, min(len(self.paths), (self.top + rows + 1) * cols)):
             path = self.paths[i]
             x, y, *_ = self.box(i)
-            pad, foot = round(10 * u), round(40 * u)
+            pad, foot = round(12 * u), round(40 * u)
             w, h = max(1, round(wide - 2 * pad)), max(1, round(tall - 2 * pad - foot))
-            small, size = self.thumbnail(path, w, h)
-            left, low = x + pad, y + pad + h
+            small, left, low = self.thumbnail(path, w, h), x + pad, y + pad + h
             if small:
                 at = round(left), round(low - small.height)
                 im.paste(small, at)
+                on, here, e = path in self.picked, i == self.at, 3 * u
                 g.rectangle((at[0] - 1, at[1] - 1, at[0] + small.width, at[1] + small.height), outline=(70, 70, 74))
-                on = path in self.picked
-                if on or i == self.at:
-                    e = 3 * u
-                    g.rounded_rectangle((at[0] - e - 1, at[1] - e - 1, at[0] + small.width + e, at[1] + small.height + e), 3 * u, outline=PICKED if on else INK, width=max(2, round(2 * u)))
-            said = os.path.basename(path)
-            while g.textlength(said, name) > w and len(said) > 4:
-                said = said[:-2].rstrip("… ") + "…"
-            g.text((left, low + 17 * u), said, INK if i == self.at else SOFT, name, anchor="ls")
-            when = "now" if os.path.basename(path) == "simulator.png" else ago(self.now - os.path.getmtime(path)) if os.path.exists(path) else "gone"
-            g.text((left, low + 33 * u), when + (f"   {size[0]} x {size[1]}" if size else ""), DIM, note, anchor="ls")
+                if on or here:
+                    g.rounded_rectangle((at[0] - e - 1, at[1] - e - 1, at[0] + small.width + e, at[1] + small.height + e), 3 * u, outline=BLUE if on else TEXT, width=max(2, round(2 * u)))
+                    # a round box to pick several, as in a photo library
+                    cx, cy, r = at[0] + small.width - 15 * u, at[1] + 15 * u, 9 * u
+                    if small.width > 40 * u and small.height > 30 * u:
+                        g.ellipse((cx - r, cy - r, cx + r, cy + r), fill=BLUE if on else (40, 40, 43), outline=(255, 255, 255), width=max(2, round(1.6 * u)))
+                        if on:
+                            g.line((cx - 4 * u, cy, cx - 1 * u, cy + 3.4 * u, cx + 4.4 * u, cy - 3.6 * u), fill=(255, 255, 255), width=max(2, round(2 * u)))
+                        self.spots.append((cx - 1.6 * r, cy - 1.6 * r, cx + 1.6 * r, cy + 1.6 * r, "pick", i))
+            fonts.draw(g, left, low + 17 * u, fonts.cut(os.path.basename(path), name, w), name, TEXT if i == self.at else SOFT)
+            when = "on screen now" if os.path.basename(path) == "simulator.png" else ago(self.now - os.path.getmtime(path)) if os.path.exists(path) else "gone"
+            fonts.draw(g, left, low + 33 * u, when, note, DIM)
+        g.rectangle((0, 0, self.area[0], self.bar), fill=BACK)
+        right, y, n = self.area[0] - 12 * u, (self.bar - 28 * u) / 2, len(self.picked)
+        for label, what, fill in ([(f"Open {n}", "open", BLUE)] if n else []) + [("Look again", "again", None), ("Close", "close", None)]:
+            right -= draw_button(self, g, right, y, label, "do", what, fill) + 8 * u
+        title = "Nothing is copied. Which of these do you mean?" if self.paths else "Nothing is copied. Copy a picture, then click Look again."
+        bold = fonts.font(15 * u, 600)
+        fonts.draw(g, 12 * u, self.bar / 2 + 5.5 * u, fonts.cut(title, bold, right - 20 * u), bold, TEXT)
         return im
-
-    def header(self):
-        return [("No picture is copied. Which one do you mean?" if self.paths else "No picture is copied, and there are no recent screenshots", True)]
 
     def footer(self):
         n = len(self.picked)
-        copy = "Or copy one (Control-Shift-Command-4 copies part of the screen) and press r."
-        return copy if not n else f"{n} picked. Enter opens {'it' if n == 1 else 'them'}.", "click or Enter: mark it up   space: pick several   r: look again   q: close"
+        return [("click", "pick another", None), ("Enter", f"open {n}", "enter"), ("Esc", "close", "escape")] if n else \
+            [("click", "open it", None)] * bool(self.paths) + [("circle", "pick several", None)] * (len(self.paths) > 1) + \
+            [("scroll", "older ones", None)] * (-(-len(self.paths) // self.grid[0]) > self.grid[1]) + [("Esc", "close", "escape")]

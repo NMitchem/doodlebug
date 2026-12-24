@@ -2,19 +2,23 @@
 
 Draw on a picture in the terminal, and your coding agent gets what you marked.
 
-![An app screen with a box, a pin and an arrow drawn on it, each with a note](assets/demo.png)
+![A checkout page with a price, a button and an arrow marked in red. A small box next to the button asks what should change](assets/demo.png)
 
 Agents make screenshots, charts and mockups, but the terminal makes you describe what's wrong with them in words. With
-inkback you point instead. The agent gets your notes, where each one is, and a marked copy of the picture:
+inkback you click the thing you mean and type. The agent gets your notes, where each one is, and a close-up of what you
+clicked:
 
 ```
-Question: Is this ready to ship?
+Question: Is this checkout page ready?
 
-Image 1: /tmp/checkout.png (1179×1560)
+Image 1: /tmp/checkout.png (1500×960)
   Marked copy: ~/.cache/inkback/2026-12-24-083710-83151/1-checkout-marked.png
-  1. box from 990,1225 to 1178,1435: Button runs off the edge
-  2. at 980,790: Say Free
-  3. arrow from 330,1110 to 560,920: Too much space here
+  1. box from 771,601 to 849,628: Say Free
+     Close-up: ~/.cache/inkback/2026-12-24-083710-83151/1-checkout-mark-1.png
+  2. arrow from 500,880 to 500,818: Link to the contact form
+     Close-up: ~/.cache/inkback/2026-12-24-083710-83151/1-checkout-mark-2.png
+  3. box from 999,539 to 1402,606: Smaller
+     Close-up: ~/.cache/inkback/2026-12-24-083710-83151/1-checkout-mark-3.png
 ```
 
 ## Install
@@ -48,18 +52,26 @@ git clone https://github.com/NMitchem/inkback ~/.config/rex/plugins/inkback
 require("plugins.inkback").setup{ clipboard_key = "cmd+shift+m" }
 ```
 
-| | |
-| --- | --- |
-| Click | Pin a note |
-| Drag | Draw with the current tool: `b` box, `a` arrow, `d` freehand |
-| Type, then Enter | Write the note |
-| Click a number | Change its note |
-| Scroll / right-drag / `0` | Zoom / move around / fit |
-| `←` `→` | Next image, in the same spot, so you can flip between two versions |
-| `p` | Pick this image |
-| `g` | A comment on the whole thing |
-| `u` | Undo |
-| Enter / `q` | Send / close |
+### Marking
+
+Everything works with the mouse, and the last line always says what you can do next.
+
+- **Click a thing to mark it.** Pointing at a button, a line of text or a card outlines it first, so you see what you'll get.
+  Click again for the part around it. Where there's nothing to find, a click leaves a pin.
+- **Drag to draw.** There are no tools to choose. Corner to corner makes a box, a thin straight line makes an arrow, and
+  anything else stays as you drew it. If it guessed wrong, press Tab.
+- **Type what should change**, or click Remove, Bigger, Smaller, Wrong or Good.
+- **Change your mind.** Drag a mark by its edge to move it or by a corner to resize it, click its number to edit the note, or
+  click its × to remove it. Control-Z undoes.
+- **Compare.** Several pictures are shown together, at the same zoom. Click *Pick this one* under the best, or press → to flip
+  between them in the same spot.
+- **Hide it** covers something private before you send a picture. The agent gets a covered copy, and isn't told where the
+  original is. This is only there for pictures that you chose, because an agent that asks already has the file.
+- Scroll to zoom, and drag with the right button to move around.
+- With nothing marked, typing is a comment on the whole picture.
+
+Finding things on a picture works by looking for even space around them. It's good at interfaces and charts, and mostly finds
+nothing in photos, where you can still pin and draw.
 
 ## Something bigger
 

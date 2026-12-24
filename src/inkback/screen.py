@@ -7,7 +7,8 @@ from .editor import BACK
 TOKEN = re.compile(rb"\x1b_G([^\x1b]*)\x1b\\|\x1b\[<(\d+);(-?\d+);(-?\d+)([Mm])|\x1b\[200~(.*?)\x1b\[201~|\x1b[\[O]([0-9;?$]*)([A-Za-z~])|(\x1b)|([\x00-\x1f\x7f])|([^\x00-\x1f\x7f\x1b]+)", re.S)
 CUT_OFF = re.compile(rb"\x1b(_[^\x1b]*\x1b?|\[200~.*|\[[<0-9;?$]*|O)?$", re.S)       # an escape sequence whose end hasn't arrived yet
 KEYS = {b"\r": "enter", b"\n": "enter", b"\t": "tab", b"\x7f": "backspace", b"\x08": "backspace", b"\x03": "quit", b"\x1a": "undo", b"\x15": "clear", b"\x17": "word"}
-HEAD, FOOT = 1, 2
+PAGES = {b"3": "delete"}
+ARROWS = {b"A": "up", b"B": "down", b"C": "right", b"D": "left"}
 
 
 def status(state, message=""):
@@ -57,12 +58,12 @@ class Screen:
         return got
 
     def start(self, message):
-        self.write(b"\x1b[?1049h\x1b[?25l\x1b[?2004h\x1b[?1002h\x1b[?1006h" + (b"\x1b[?1016h" if self.pixels else b"") + status("blocked", message))
+        self.write(b"\x1b[?1049h\x1b[?25l\x1b[?2004h\x1b[?1003h\x1b[?1006h" + (b"\x1b[?1016h" if self.pixels else b"") + status("blocked", message))
 
     def stop(self):
         for m in self.names.values():
             self.unlink(m)
-        self.write(b"\x1b_Ga=d,d=A,q=2\x1b\\" + (b"\x1b[?1016l" if self.pixels else b"") + b"\x1b[?1006l\x1b[?1002l\x1b[?2004l\x1b[?25h\x1b[?1049l" + status("clear"))
+        self.write(b"\x1b_Ga=d,d=A,q=2\x1b\\" + (b"\x1b[?1016l" if self.pixels else b"") + b"\x1b[?1006l\x1b[?1003l\x1b[?2004l\x1b[?25h\x1b[?1049l" + status("clear"))
 
     def fit(self, editor):
         rows, cols, w, h = struct.unpack("HHHH", fcntl.ioctl(self.out, termios.TIOCGWINSZ, b"\0" * 8))
@@ -71,7 +72,8 @@ class Screen:
         if getattr(self, "size", None) == size:
             return False
         self.size, self.rows, self.cols, self.cell = size, rows, cols, cell
-        editor.resize(round(cols * cell[0]), round((rows - HEAD - FOOT) * cell[1]), max(1.0, cell[1] / 18))
+        editor.grain = 1.0 if self.pixels else max(cell)
+        editor.resize(round(cols * cell[0]), round((rows - 1) * cell[1]), max(1.0, cell[1] / 18))
         return True
 
     # ---- out
@@ -80,7 +82,7 @@ class Screen:
         im = editor.draw()
         self.n += 1
         new = 1 + self.n % 2
-        head = f"a=T,i={new},p=1,s={im.width},v={im.height},c={self.cols},r={self.rows - HEAD - FOOT},z=-1,C=1".encode()
+        head = f"a=T,i={new},p=1,s={im.width},v={im.height},c={self.cols},r={self.rows - 1},z=-1,C=1".encode()
         if self.shared:
             data = im.convert("RGBA").tobytes()
             m = shared_memory.SharedMemory(name=f"ib{os.getpid()}-{self.n}", create=True, size=len(data), track=False)
@@ -93,22 +95,27 @@ class Screen:
             parts = [data[i:i + 4096] for i in range(0, len(data), 4096)]
             image = b"".join(b"\x1b_G%sm=%d;%s\x1b\\" % (head + b",f=24,o=z," if i == 0 else b"", i < len(parts) - 1, p) for i, p in enumerate(parts))
         gone = b"\x1b_Ga=d,d=I,i=%d,q=2\x1b\\" % self.shown if self.shown else b""
-        self.write(b"\x1b[?2026h" + self.words(editor) + b"\x1b[%d;1H" % (HEAD + 1) + image + gone + b"\x1b[?2026l")
+        self.write(b"\x1b[?2026h" + self.words(editor) + b"\x1b[1;1H" + image + gone + b"\x1b[?2026l")
         self.shown, self.sent = new, time.monotonic()
 
     def words(self, editor):
-        back = "\x1b[48;2;%d;%d;%dm" % BACK
-        out, room = [f"\x1b[1;1H{back}\x1b[2K "], self.cols - 2
-        for text, on in editor.header():
-            text = clip(text, room)
-            room -= sum(map(width, text))
-            out.append(("\x1b[1;38;2;240;240;240m" if on else "\x1b[22;38;2;140;140;140m") + text)
-        first, keys = editor.footer()
-        for row in range(HEAD + 1, self.rows - FOOT + 1):
-            out.append(f"\x1b[{row};1H{back}\x1b[2K")
-        out.append(f"\x1b[{self.rows - 1};1H\x1b[2K \x1b[22;38;2;240;240;240m" + clip(first, self.cols - 2, end=bool(editor.typing)))
-        out.append(f"\x1b[{self.rows};1H\x1b[2K \x1b[38;2;140;140;140m" + clip(keys, self.cols - 2) + "\x1b[0m")
-        return "".join(out).encode()
+        """The last row: what can be done now. Each part can also be clicked."""
+        back, room, col, self.parts = "\x1b[48;2;%d;%d;%dm" % BACK, self.cols - 2, 2, []
+        parts = editor.footer()
+        size = lambda ps: sum(sum(map(width, f"{k}: {w}" if k else w)) + 3 for k, w, _ in ps) - 3
+        while len(parts) > 2 and size(parts) > room:            # the first says how to start, and the last how to stop
+            del parts[min(2, len(parts) - 2)]
+        out = [f"\x1b[{row};1H{back}\x1b[2K" for row in range(1, self.rows + 1)]
+        out.append(" ")
+        for key, words, action in parts:
+            text = clip(f"{key}: {words}" if key else words, self.cols - col)
+            self.parts.append((col, col + sum(map(width, text)), action))
+            col += sum(map(width, text)) + 3
+            if key:
+                out.append("\x1b[38;2;200;200;202m" + text[:len(key)] + "\x1b[38;2;135;135;139m" + text[len(key):] + "   ")
+            else:
+                out.append("\x1b[38;2;255;184;77m" + text)
+        return ("".join(out) + "\x1b[0m").encode()
 
     def unlink(self, m):
         try:
@@ -141,19 +148,25 @@ class Screen:
         cut = CUT_OFF.search(data)
         if cut:
             data, self.held = data[:cut.start()], data[cut.start():]
-        dirty = False
-        for m in TOKEN.finditer(data):
+        dirty, tokens = False, list(TOKEN.finditer(data))
+        for n, m in enumerate(tokens):
             if m[1] is not None:
                 dirty |= bool(self.reply(m[1]))
                 continue
-            dirty = True
             if m[2]:
-                self.mouse(int(m[2]), int(m[3]), int(m[4]), m[5] == b"M", editor)
-            elif m[6] is not None:
-                editor.typing and editor.text(m[6].decode("utf-8", "ignore"))
+                later = tokens[n + 1] if n + 1 < len(tokens) else None
+                if int(m[2]) == 35 and later and later[2] == m[2]:
+                    continue                            # only where the pointer is now matters
+                dirty |= bool(self.mouse(int(m[2]), int(m[3]), int(m[4]), m[5] == b"M", editor))
+                if editor.done is not None:
+                    break
+                continue
+            dirty = True
+            if m[6] is not None:
+                editor.text(m[6].decode("utf-8", "ignore"))
             elif m[8]:
-                name = {b"A": "up", b"B": "down", b"C": "right", b"D": "left"}.get(m[8])
-                if name and not editor.typing:
+                name = PAGES.get(m[7]) if m[8] == b"~" else ARROWS.get(m[8])
+                if name and (name == "delete" or not editor.typing):
                     editor.key(name)
             elif m[9]:
                 editor.key("escape")
@@ -166,18 +179,19 @@ class Screen:
         return dirty
 
     def mouse(self, b, x, y, down, editor):
+        """True if the screen has to be drawn again."""
         if not self.pixels:                     # the middle of the character cell
             x, y = (x - 0.5) * self.cell[0], (y - 0.5) * self.cell[1]
-        y -= HEAD * self.cell[1]
         if b & 64:
-            down and b & 3 < 2 and editor.wheel(x, y, not b & 1)
-        elif b & 32:
-            editor.move(x, y)
-        elif down:
-            if 0 <= y < editor.area[1]:
-                editor.press(x, y, b & 3)
-        else:
-            editor.release(x, y)
+            return down and b & 3 < 2 and (editor.wheel(x, y, not b & 1) or True)
+        if b & 32:
+            return editor.move(x, y)
+        if not down:
+            return editor.release(x, y) or True
+        if y >= editor.area[1]:                 # the row of keys
+            action = next((a for x0, x1, a in self.parts if x0 <= x / self.cell[0] + 1 < x1), None)
+            return bool(action) and (editor.key(action) or True)
+        return editor.press(x, y, b & 3) or True
 
 
 def run(editor, message):

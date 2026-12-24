@@ -5,8 +5,8 @@
   inkback --clipboard         mark up the image you just copied, or choose a recent screenshot
   inkback --sim               mark up what the booted iOS simulator is showing
 
-Click to pin a note, drag to draw a box, and press Enter to send. With several images, press p to
-pick the ones you like. Marked copies are kept in ~/.cache/inkback.
+Click the thing you mean, or draw around it, and type what should change. With several images, pick
+the one you like. What you send is kept in ~/.cache/inkback.
 """
 import argparse, json, os, subprocess, sys, time
 
@@ -116,7 +116,7 @@ def mark(argv):
     ap.add_argument("--sim", action="store_true", help="use the booted iOS simulator's screen")
     ap.add_argument("--question", default="", help="shown above the images")
     ap.add_argument("--to", metavar="BLOCK", help="paste the result into this Rex pane instead of the clipboard")
-    ap.add_argument("--out", metavar="DIR", help="where to put the marked copies")
+    ap.add_argument("--out", metavar="DIR", help="where to put what you send")
     ap.add_argument("--quiet", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     out = a.out or new_folder()
@@ -126,7 +126,7 @@ def mark(argv):
     review = Review([load(p) for p in images], a.question)
     from .screen import run
     n = len(review.pictures)
-    if run(Editor(review), review.question or f"{n} image{'s' * (n != 1)} to look at") != "sent":
+    if run(Editor(review, asked=a.quiet, can_hide=not a.quiet), review.question or f"{n} image{'s' * (n != 1)} to look at") != "sent":
         sys.exit(CANCELLED)
     text = review.save(out)
     if a.quiet:
