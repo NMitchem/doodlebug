@@ -130,7 +130,8 @@ class Edges:
             if min(high, wide) > 5 * u and high < 12 * wide and inner[0] - 2 <= x <= inner[2] + 2 and inner[1] - 2 <= y <= inner[3] + 2:
                 # A big bold letter can pass for a filled shape. But the next letter is right beside it, and nothing is inside it,
                 # or only the hollow of an o, where what is behind the letter shows.
-                letter = near is not None and near[2] < 0.3 * high and high < 90 * u and (not out or self.hollow(out, inner))
+                letter = near is not None and near[2] < 0.3 * high and high < 90 * u and (
+                    not out or len(out) == 1 and wide < 1.5 * high and self.hollow(out[0], inner))
                 if letter:
                     out.clear()
                 shape = not letter and self.shape(inner)
@@ -157,13 +158,14 @@ class Edges:
             box = self.close(*grown)
             if box is None:
                 break
+        if len(out) > 1 and out[1][3] - out[1][1] < 90 * u and not self.shape(out[1]) and self.hollow(out[0], out[1]):
+            del out[0]                              # its letters touch, so the o was never seen on its own
         return out
 
-    def hollow(self, out, letter):
-        x0, y0, x1, y1 = out[0]
-        wide, high = letter[2] - letter[0], letter[3] - letter[1]
-        behind = letter[:2]
-        return len(out) == 1 and wide < 1.5 * high and self.alike(((x0 + x1) // 2, (y0 + y1) // 2), behind) and not self.alike((x0, y0), behind)
+    def hollow(self, box, around):
+        """Whether a box is the hollow of a letter: it lies on the letter, and what is behind the letter shows in it."""
+        x0, y0, x1, y1 = box
+        return self.alike(((x0 + x1) // 2, (y0 + y1) // 2), around[:2]) and not self.alike((x0, y0), around[:2])
 
     def hugs(self, box, label):
         """Whether a box is a button or a tag around these words."""
