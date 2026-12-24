@@ -10,6 +10,12 @@ from doodlebug.screen import clip
 from doodlebug.things import Things
 
 
+@pytest.fixture(autouse=True)
+def nothing_is_kept(tmp_path, monkeypatch):
+    """What a test sends must not end up among someone's own marked pictures."""
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+
+
 @pytest.fixture
 def shots(tmp_path):
     out = []
